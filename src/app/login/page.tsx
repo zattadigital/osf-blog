@@ -8,7 +8,7 @@ export default function LoginPage() {
   const router = useRouter();
   const { data: session, status } = useSession();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
+  const callbackUrl = searchParams?.get("callbackUrl") || "/dashboard";
   
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
