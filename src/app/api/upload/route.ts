@@ -8,6 +8,10 @@ cloudinary.config({
   api_secret: "0TTtchzwREbe6pk_F-LQ39eCiFs"
 });
 
+// New route segment config
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
+
 export async function POST(request: Request) {
   try {
     const formData = await request.formData();
@@ -61,9 +65,3 @@ export async function POST(request: Request) {
     );
   }
 }
-
-export const config = {
-  api: {
-    bodyParser: false,
-  },
-};
