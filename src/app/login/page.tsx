@@ -1,13 +1,24 @@
 "use client";
 
-import { useState } from "react";
-import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
+import { signIn, useSession } from "next-auth/react";
+import { useRouter, useSearchParams } from "next/navigation";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { data: session, status } = useSession();
+  const searchParams = useSearchParams();
+  const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
+  
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (status === "authenticated") {
+      router.push(callbackUrl);
+      router.refresh();
+    }
+  }, [status, router, callbackUrl]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -18,19 +29,18 @@ export default function LoginPage() {
     const email = formData.get("email") as string;
     const password = formData.get("password") as string;
 
-    console.log("Login attempt:", { email });
-
     try {
       const result = await signIn("credentials", {
         email,
         password,
         redirect: false,
-      })
+        callbackUrl,
+      });
 
       if (result?.error) {
         setError("Invalid email or password");
-      } else {
-        router.push("/dashboard");
+      } else if (result?.url) {
+        router.push(result.url);
         router.refresh();
       }
     } catch (error) {
@@ -40,6 +50,11 @@ export default function LoginPage() {
       setLoading(false);
     }
   };
+
+  // If the user is already logged in, redirect them
+  if (status === "authenticated") {
+    return <div className="flex items-center justify-center min-h-screen">Redirecting...</div>;
+  }
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-white p-24 dark:bg-gray-900">
