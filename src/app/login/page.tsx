@@ -15,8 +15,8 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (status === "authenticated") {
-      router.push(callbackUrl);
-      router.refresh();
+      console.log("Authenticated, redirecting to:", callbackUrl);
+      router.replace(callbackUrl);
     }
   }, [status, router, callbackUrl]);
 
@@ -34,14 +34,13 @@ export default function LoginPage() {
         email,
         password,
         redirect: false,
-        callbackUrl,
       });
 
       if (result?.error) {
         setError("Invalid email or password");
-      } else if (result?.url) {
-        router.push(result.url);
-        router.refresh();
+      } else if (result?.ok) {
+        console.log("Login successful, redirecting...");
+        router.replace(callbackUrl);
       }
     } catch (error) {
       console.error("Login error:", error);
@@ -51,9 +50,12 @@ export default function LoginPage() {
     }
   };
 
-  // If the user is already logged in, redirect them
+  if (status === "loading") {
+    return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
+  }
+
   if (status === "authenticated") {
-    return <div className="flex items-center justify-center min-h-screen">Redirecting...</div>;
+    return <div className="flex items-center justify-center min-h-screen">Redirecting to dashboard...</div>;
   }
 
   return (
