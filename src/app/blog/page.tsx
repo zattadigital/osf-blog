@@ -69,7 +69,22 @@ async function getBlogPosts(searchParams: { search?: string; category?: string }
     orderBy: {
       createdAt: 'desc',
     },
-  });
+  }) as (Prisma.PostGetPayload<{
+    include: {
+      author: {
+        select: {
+          name: true;
+          image: true;
+        };
+      };
+      category: {
+        select: {
+          id: true;
+          name: true;
+        };
+      };
+    };
+  }>)[];
 
   return posts;
 }
@@ -160,13 +175,13 @@ export default async function BlogPage({
 
                       <div className="flex items-center mt-auto">
                         <img
-                          src={(post.author.image as string | undefined) ?? '/default-avatar.png'}
-                          alt={post.author.name}
+                          src={post.author?.image ?? '/default-avatar.png'}
+                          alt={post.author?.name ?? 'Anonymous'}
                           className="h-8 w-8 rounded-full"
                         />
                         <div className="ml-3">
                           <p className="text-sm font-medium text-gray-900">
-                            {post.author.name}
+                            {post.author?.name ?? 'Anonymous'}
                           </p>
                         </div>
                       </div>

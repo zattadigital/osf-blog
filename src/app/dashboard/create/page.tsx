@@ -1,9 +1,9 @@
-import { auth } from "@/auth";
 import { redirect } from "next/navigation";
-import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import PostForm from "@/components/PostForm";
+import { getServerSession } from "next-auth";
+import { authConfig } from "@/auth.config";
 
 async function getCategories() {
   return prisma.category.findMany({
@@ -14,7 +14,7 @@ async function getCategories() {
 }
 
 export default async function CreatePost() {
-  const session = await auth();
+  const session = await getServerSession(authConfig);
 
   if (!session) {
     redirect("/");
@@ -32,8 +32,8 @@ export default async function CreatePost() {
           <div className="flex items-center gap-4">
             <ThemeToggle />
             <img
-              src={session.user?.image || ""}
-              alt={session.user?.name || ""}
+              src={session.user?.image || "/default-avatar.png"}
+              alt={session.user?.name || "User"}
               className="h-8 w-8 rounded-full"
             />
           </div>

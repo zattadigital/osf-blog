@@ -1,5 +1,4 @@
 import { PrismaClient } from '@prisma/client';
-import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
@@ -33,15 +32,21 @@ async function main() {
   ]);
 
   // Create a demo user if it doesn't exist
+  const demoEmail = 'demo@example.com';
+  
   const demoUser = await prisma.user.upsert({
-    where: { email: 'demo@example.com' },
+    where: { email: demoEmail },
     update: {},
     create: {
-      email: 'demo@example.com',
+      email: demoEmail,
       name: 'Demo User',
-      password: await bcrypt.hash('demo123', 10)
+      emailVerified: new Date(),
     }
   });
+
+  if (!demoUser || !demoUser.id) {
+    throw new Error('Failed to create demo user');
+  }
 
   // Create sample posts
   const posts = await Promise.all([
@@ -73,12 +78,8 @@ Next.js makes it easy to build production-ready React applications. It has excel
 Start building your next project with Next.js!
         `,
         published: true,
-        author: {
-          connect: { email: demoUser.email }
-        },
-        category: {
-          connect: { id: categories[0].id }
-        }
+        authorId: demoUser.id,
+        categoryId: categories[0].id
       }
     }),
     prisma.post.create({
@@ -110,12 +111,8 @@ Focus on what's important. Not everything needs immediate attention.
 Pursue interests outside of work. This helps maintain perspective and reduces stress.
         `,
         published: true,
-        author: {
-          connect: { email: demoUser.email }
-        },
-        category: {
-          connect: { id: categories[1].id }
-        }
+        authorId: demoUser.id,
+        categoryId: categories[1].id
       }
     }),
     prisma.post.create({
@@ -149,12 +146,8 @@ A sacred mountain with over 100 temples, offering unique temple stays.
 Plan your next Japan trip to include these amazing locations!
         `,
         published: true,
-        author: {
-          connect: { email: demoUser.email }
-        },
-        category: {
-          connect: { id: categories[2].id }
-        }
+        authorId: demoUser.id,
+        categoryId: categories[2].id
       }
     })
   ]);

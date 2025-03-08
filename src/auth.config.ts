@@ -1,74 +1,77 @@
-import type { NextAuthConfig } from "next-auth";
-import type { JWT } from "next-auth/jwt";
-import Credentials from "next-auth/providers/credentials";
+import type { AuthOptions } from "next-auth";
+import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
-import { User } from "@prisma/client";
 
-interface AuthUser {
-  id: string;
-  email: string;
-  name: string;
-  image: string | null;
+declare module "next-auth" {
+  interface Session {
+    user: {
+      id: string;
+      email: string;
+      name?: string | null;
+      image?: string | null;
+    }
+  }
 }
 
-export const authConfig = {
-  providers: [
-    Credentials({
-      async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) return null;
-
-        const user = await prisma.user.findUnique({
-          where: {
-            email: credentials.email as string,
-          },
-        }) as (User & { password: string | null });
-
-        if (!user?.password) return null;
-
-        const isPasswordValid = await bcrypt.compare(
-          credentials.password as string,
-          user.password
-        );
-
-        if (!isPasswordValid) return null;
-
-        return {
-          id: user.id,
-          email: user.email || "",
-          name: user.name || "",
-          image: user.image || null,
-        } as AuthUser;
-      },
-    }),
-  ],
+export const authConfig: AuthOptions = {
+  session: {
+    strategy: "jwt",
+  },
   pages: {
     signIn: "/login",
   },
+  providers: [
+    CredentialsProvider({
+      name: "credentials",
+      credentials: {
+        email: { label: "Email", type: "email" },
+        password: { label: "Password", type: "password" }
+      },
+      async authorize(credentials) {
+        if (!credentials?.email || !credentials?.password) return null;
+
+        try {
+          const user = await prisma.$queryRaw`
+            SELECT id, email, name, image, password
+            FROM users
+            WHERE email = ${credentials.email}
+            LIMIT 1
+          ` as { id: string; email: string | null; name: string | null; image: string | null; password: string }[];
+
+          const foundUser = user[0];
+          if (!foundUser) return null;
+
+          const isPasswordValid = await bcrypt.compare(credentials.password, foundUser.password);
+          if (!isPasswordValid) return null;
+
+          return {
+            id: foundUser.id,
+            email: foundUser.email || "",
+            name: foundUser.name,
+            image: foundUser.image,
+          };
+        } catch (error) {
+          console.error('Auth error:', error);
+          return null;
+        }
+      },
+    }),
+  ],
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
-        const u = user as AuthUser;
-        return {
-          ...token,
-          id: u.id,
-          email: u.email,
-          name: u.name,
-          picture: u.image,
-        };
+        token.id = user.id;
+        token.email = user.email;
       }
       return token;
     },
-    async session({ token, session }) {
+    async session({ session, token }) {
       if (token && session.user) {
-        session.user.id = token.id;
-        session.user.email = token.email || "";
-        session.user.name = token.name || "";
-        session.user.image = token.picture || null;
+        session.user.id = token.id as string;
+        session.user.email = token.email as string;
       }
       return session;
     },
   },
-  trustHost: true,
-  session: { strategy: "jwt" },
-} satisfies NextAuthConfig; 
+}; 
