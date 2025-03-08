@@ -8,7 +8,7 @@ export default function LoginPage() {
   const router = useRouter();
   const { data: session, status } = useSession();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams?.get("callbackUrl") || "/dashboard";
+  const callbackUrl = searchParams?.get("callbackUrl") || "/blog";
   
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -55,7 +55,7 @@ export default function LoginPage() {
   }
 
   if (status === "authenticated") {
-    return <div className="flex items-center justify-center min-h-screen">Redirecting to dashboard...</div>;
+    return <div className="flex items-center justify-center min-h-screen">Redirecting to blog...</div>;
   }
 
   return (

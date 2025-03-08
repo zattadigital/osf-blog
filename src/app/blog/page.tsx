@@ -3,6 +3,8 @@ import Link from "next/link";
 import BlogFilters from "@/components/BlogFilters";
 import RecentPosts from "@/components/RecentPosts";
 import { Prisma } from "@prisma/client";
+import { formatDate } from "@/lib/utils";
+import Image from "next/image";
 
 async function getCategories() {
   return prisma.category.findMany({
@@ -155,11 +157,7 @@ export default async function BlogPage({
                           {post.category.name}
                         </span>
                         <time className="text-sm text-gray-500" dateTime={post.createdAt.toISOString()}>
-                          {new Date(post.createdAt).toLocaleDateString('en-US', {
-                            month: 'long',
-                            day: 'numeric',
-                            year: 'numeric'
-                          })}
+                          {formatDate(post.createdAt)}
                         </time>
                       </div>
 
@@ -174,11 +172,31 @@ export default async function BlogPage({
                       </p>
 
                       <div className="flex items-center mt-auto">
-                        <img
-                          src={post.author?.image ?? '/default-avatar.png'}
-                          alt={post.author?.name ?? 'Anonymous'}
-                          className="h-8 w-8 rounded-full"
-                        />
+                        {post.author?.image ? (
+                          <Image
+                            src={post.author.image}
+                            alt={post.author?.name ?? 'Author'}
+                            width={32}
+                            height={32}
+                            className="h-8 w-8 rounded-full object-cover"
+                          />
+                        ) : (
+                          <div className="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center">
+                            <svg
+                              className="h-5 w-5 text-blue-600"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                              />
+                            </svg>
+                          </div>
+                        )}
                         <div className="ml-3">
                           <p className="text-sm font-medium text-gray-900">
                             {post.author?.name ?? 'Anonymous'}

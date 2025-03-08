@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { formatDate } from '@/lib/utils';
 
 interface Post {
   id: string;
@@ -29,11 +30,7 @@ export default function RecentPosts({ posts }: RecentPostsProps) {
                   {post.title}
                 </h3>
                 <time className="text-sm text-gray-500" dateTime={post.createdAt.toISOString()}>
-                  {new Date(post.createdAt).toLocaleDateString('en-US', {
-                    month: 'long',
-                    day: 'numeric',
-                    year: 'numeric'
-                  })}
+                  {formatDate(post.createdAt)}
                 </time>
               </div>
             </Link>

@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { formatDate } from "@/lib/utils";
+import Image from "next/image";
 
 async function getPost(id: string) {
   const post = await prisma.post.findUnique({
@@ -41,12 +43,37 @@ export default async function BlogPostPage({ params }: { params: { id: string } 
 
             <div className="flex items-center justify-between mb-8">
               <div className="flex items-center">
-                <div className="text-sm">
+                {post.author.image ? (
+                  <Image
+                    src={post.author.image}
+                    alt={post.author.name ?? 'Author'}
+                    width={40}
+                    height={40}
+                    className="h-10 w-10 rounded-full object-cover"
+                  />
+                ) : (
+                  <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
+                    <svg
+                      className="h-6 w-6 text-blue-600"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                      />
+                    </svg>
+                  </div>
+                )}
+                <div className="ml-3">
                   <p className="text-gray-900 font-medium">
-                    {post.author.name}
+                    {post.author.name ?? 'Anonymous'}
                   </p>
                   <p className="text-gray-500">
-                    {new Date(post.createdAt).toLocaleDateString()}
+                    {formatDate(post.createdAt)}
                   </p>
                 </div>
               </div>
