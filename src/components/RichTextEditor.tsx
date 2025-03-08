@@ -139,6 +139,10 @@ export default function RichTextEditor({ content, onChange }: RichTextEditorProp
     if (!editor) return;
 
     try {
+      // Show loading state
+      const placeholder = `Uploading ${file.name}...`;
+      editor.chain().focus().insertContent(placeholder).run();
+
       const formData = new FormData();
       formData.append('file', file);
 
@@ -147,21 +151,51 @@ export default function RichTextEditor({ content, onChange }: RichTextEditorProp
         body: formData,
       });
 
-      if (!response.ok) throw new Error('Upload failed');
-
       const data = await response.json();
-      editor.chain().focus().setImage({ src: data.url }).run();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to upload image');
+      }
+
+      // Remove the placeholder and insert the image
+      editor.chain()
+        .focus()
+        .deleteRange({
+          from: editor.state.selection.from - placeholder.length,
+          to: editor.state.selection.from,
+        })
+        .setImage({ src: data.url })
+        .run();
     } catch (error) {
       console.error('Error uploading image:', error);
-      alert('Failed to upload image. Please try again.');
+      if (error instanceof Error) {
+        alert(`Failed to upload image: ${error.message}`);
+      } else {
+        alert('Failed to upload image. Please try again.');
+      }
     }
   }, [editor]);
 
   const handleFileChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) {
-      addImage(file);
+    if (!file) return;
+
+    // Validate file type
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      alert('Please select a valid image file (JPEG, PNG, GIF, or WebP)');
+      return;
     }
+
+    // Validate file size (max 5MB)
+    const maxSize = 5 * 1024 * 1024; // 5MB in bytes
+    if (file.size > maxSize) {
+      alert('Image size should be less than 5MB');
+      return;
+    }
+
+    addImage(file);
+    event.target.value = ''; // Reset input
   }, [addImage]);
 
   if (!editor) {
@@ -211,7 +245,7 @@ export default function RichTextEditor({ content, onChange }: RichTextEditorProp
           <input
             type="file"
             className="hidden"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/gif,image/webp"
             onChange={handleFileChange}
           />
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
