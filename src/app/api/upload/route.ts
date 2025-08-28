@@ -3,9 +3,9 @@ import { NextResponse } from "next/server";
 
 // Configure Cloudinary
 cloudinary.config({
-  cloud_name: "dyzcllxcs",
-  api_key: "427344569967253",
-  api_secret: "0TTtchzwREbe6pk_F-LQ39eCiFs"
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET
 });
 
 // New route segment config
@@ -36,7 +36,7 @@ export async function POST(request: Request) {
 
     // Upload to Cloudinary with specific options
     const uploadResponse = await cloudinary.uploader.upload(dataURI, {
-      folder: "blog-osf",
+      folder: process.env.CLOUDINARY_FOLDER,
       resource_type: "auto",
       allowed_formats: ["jpg", "png", "gif", "webp", "jpeg"],
       transformation: [
